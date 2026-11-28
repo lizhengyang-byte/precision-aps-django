@@ -3,6 +3,7 @@
 from django.urls import path
 
 from api import views
+from api.capacity_site import SiteCapacityView
 
 urlpatterns = [
     path("state", views.StateView.as_view()),
@@ -17,6 +18,7 @@ urlpatterns = [
     path("dispatch", views.DispatchView.as_view()),
     path("oee", views.OeeView.as_view()),
     path("capacity", views.CapacityView.as_view()),
+    path("capacity/site", SiteCapacityView.as_view()),
     path("master", views.MasterView.as_view()),
     path("orders", views.OrderView.as_view()),
     path("orders/<str:code>", views.OrderView.as_view()),
