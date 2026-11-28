@@ -7,12 +7,12 @@
 [![Django](https://img.shields.io/badge/Django-5.2-0C4B33?logo=django&logoColor=white)](https://www.djangoproject.com/)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![OR-Tools](https://img.shields.io/badge/OR--Tools-CP--SAT-EF3E42)](https://developers.google.com/optimization)
-[![Tests](https://img.shields.io/badge/tests-28%20passed-2ea043)](tests/test_roadmap.py)
+[![Tests](https://img.shields.io/badge/tests-33%20passed-2ea043)](tests/test_roadmap.py)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 自动给出可执行的初版计划，计划员在甘特图上拖到能落地为止。
 
-[产品介绍](PRODUCT.md) · [roadmap 实现说明](docs/roadmap-implementation.md) · [二次开发与运维](docs/二次开发与运维.md)
+[产品介绍](PRODUCT.md) · [roadmap 实现说明](docs/roadmap-implementation.md) · [roadmap 收口清单](docs/roadmap-status.md) · [二次开发与运维](docs/二次开发与运维.md)
 
 </div>
 
@@ -94,7 +94,7 @@ gantt
 
 本系统把这几件事拆开又接起来：**约束进模型，判断留给甘特图，执行数据自动回流**。
 
-## 六项能力
+## 七项能力
 
 | 能力 | 做法 | 代码位置 |
 |---|---|---|
@@ -103,9 +103,10 @@ gantt
 | **扫码报工与设备数采** | `ASG\|id`、`ORD\|单号\|工序` 扫码；MQTT 订阅、OPC UA 轮询；`down/running` 自动开闭停机 | `execution/services.py`、`integration/mqtt.py` |
 | **OEE 用实际节拍** | 可用率取遥测运行分钟（无数据时用停机反推），性能率用标准工时×良品/实际运行，接口返回 `basis` 说明口径 | `execution/services.py` |
 | **多车间 / 外协协同** | `Site` 区分厂区与外协厂并带转运小时；外协设备以高成本进入同一模型，“排不下才外协”；支持按厂区限定排产 | `planning/engine.py` |
+| **ERP 工单与多厂产能** | 工单（Work Order/生产订单）独立同步并幂等入 APS；`/api/capacity/site` 按厂区汇总设备、订单、已排小时与利用率，外协厂不计本地产能 | `integration/workorders.py`、`api/capacity_site.py` |
 | **甘特图手工调整** | 横向改开工时间（15 分钟吸附）、纵向改机；松手即写库，服务端逐条校验并回中文原因，拒绝则回弹 | `web/static/gantt.js`、`planning/services.py` |
 
-外加三个 ERP 适配器：**ERPNext、用友、金蝶**，统一归一化 + 幂等 upsert，缺工艺的产品自动建占位并回告。
+外加三个 ERP 适配器：**ERPNext、用友、金蝶**，销售订单与生产工单各自归一化 + 幂等 upsert，缺工艺的产品自动建占位并回告。
 
 ## 系统架构
 
@@ -190,7 +191,7 @@ curl -s localhost:8000/healthz
 | POST | `/api/assignments/{id}/report` | 报工：开工/完工/报数 |
 | POST | `/api/scan` | 扫码报工（`ASG\|id` 或 `ORD\|code\|seq`） |
 | POST | `/api/telemetry` | 设备网关上报（`X-Device-Token` 或登录态） |
-| GET | `/api/dispatch`、`/api/oee`、`/api/capacity` | 派工单、OEE、7 天产能负荷 |
+| GET | `/api/dispatch`、`/api/oee`、`/api/capacity`、`/api/capacity/site` | 派工单、OEE、7 天设备负荷、按厂区产能汇总 |
 | POST | `/api/orders`、`PATCH /api/orders/{code}`、`POST /api/orders/{code}/split` | 建单 / 改单 / 拆批 |
 | GET | `/api/audits` | 审计流水 |
 | GET | `/healthz` | 存活与数据库连通性 |
@@ -207,6 +208,9 @@ python manage.py mqtt_ingest --host 192.168.1.10 --topic 'aps/machine/#'
 python manage.py erp_sync --adapter erpnext --base-url https://erp.example.com --token 'api_key:api_secret'
 python manage.py erp_sync --adapter yonyou  --base-url https://u8.example.com --token xxx
 python manage.py erp_sync --adapter kingdee --base-url https://k3.example.com --acct-id xxx --username u --password p
+
+# ERP 生产工单：与销售订单分开拉取，幂等入 APS
+python manage.py erp_workorders --adapter erpnext --base-url https://erp.example.com --token 'api_key:api_secret' --site SZ
 ```
 
 MQTT 报文示例：
@@ -221,14 +225,14 @@ MQTT 报文示例：
 
 ```bash
 ruff check .                       # All checks passed
-python manage.py test tests -v 2   # 28 项，约 42 s
+python manage.py test tests -v 2   # 33 项，约 46 s
 python manage.py seed_demo --reset --solve
 ```
 
 已按“发布出去的代码”做过验收（不是只看开发目录）：
 
 - 空白克隆 → `migrate` → `seed_demo --solve`：12/12 按期，25 道工序，CP-SAT 求解；
-- `tests` 28 项全过，覆盖换型序列、替代工艺、齐套、拆批、多厂外协、拖动校验、扫码、数采 OEE、ERP、权限；
+- `tests` 33 项全过，覆盖换型序列、替代工艺、齐套、拆批、多厂外协、拖动校验、扫码、数采 OEE、ERP 工单、按厂区产能、权限；
 - 页面实测：甘特 25 个可拖动条；合法拖动返回“已移动：11-30 08:00 · WX-OUT-CNC”，非法拖动返回中文拒绝原因。
 
 ## 目录
@@ -238,16 +242,16 @@ aps/          settings、urls、wsgi
 core/         厂区、设备、人员技能、产品工艺、换型矩阵、物料、审计、角色
 planning/     models、engine（日历/CP-SAT/启发式/换型修复/指标）、services、seed_demo
 execution/    报工、遥测、停机、派工、OEE
-integration/  erp.py（三适配器）、mqtt.py（订阅 + OPC UA）、两个 management command
+integration/  erp.py（销售订单）、workorders.py（生产工单）、mqtt.py（订阅 + OPC UA）、三个 management command
 api/          全部 JSON 接口
 web/          模板与静态资源（gantt.js 拖拽）
-tests/        28 项 Django TestCase
-docs/         roadmap 实现说明、二次开发与运维
+tests/        33 项 Django TestCase
+docs/         roadmap 实现说明、roadmap 收口清单、二次开发与运维
 ```
 
 ## 二次开发
 
-- **改字段/接 ERP**：继承 `integration.erp.BaseAdapter`，实现 `fetch_orders()` 与 `normalize()`，在 `make_adapter` 注册；
+- **改字段/接 ERP**：继承 `integration.erp.BaseAdapter`，实现 `fetch_orders()` 与 `normalize()`，在 `make_adapter` 注册；工单侧在 `integration/workorders.py` 的 `WORK_ORDER_FIELDS` 改字段映射；
 - **换算法**：实现 `solve_xxx(problem) -> {"assignments": {key: {wc, worker, start, end}}}`（分钟坐标），替换 `services.run_schedule` 中的调用，换型修复与指标可复用；
 - **换前端**：`/api/state` 给全量渲染数据，`/api/assignments/{id}/move` 是唯一写入口，可换 Vue/React 而不动后端；
 - **加约束**：物料、替代工艺、外协成本都在 `build_problem` 的 combo 结构里追加。
@@ -258,7 +262,7 @@ docs/         roadmap 实现说明、二次开发与运维
 2. 换型按产品族矩阵近似，未做夹具级建模；
 3. 物料只按库存 + 提前期齐套，不含在途与替代料；
 4. 外协按无限产能，只计成本与转运提前期；
-5. ERP 适配器按常见 REST / K3Cloud 约定实现，落地需按客户字段调整 mapping；
+5. ERP 适配器按常见 REST / K3Cloud 约定实现，落地需按客户字段调整 mapping，且本期只读不回写；
 6. 甘特拖动是“计划员定稿”的工具，不替代工艺纪律与现场异常处置。
 
 ## License
