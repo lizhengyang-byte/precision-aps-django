@@ -1,0 +1,16 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8" /><title>登录 · 精密加工 APS</title><link rel="stylesheet" href="{% static 'aps.css' %}" /></head>
+<body class="login-page">
+<form class="login-card" method="post">
+  {% csrf_token %}
+  <h2>精密加工 APS · 登录</h2>
+  <p class="muted">账号由车间管理员分配；角色决定可操作范围。</p>
+  {% if form.errors %}<p class="error">账号或口令错误</p>{% endif %}
+  <label>账号</label><input name="username" autofocus required />
+  <label>口令</label><input name="password" type="password" required />
+  <button class="primary" type="submit">登录</button>
+</form>
+</body>
+</html>

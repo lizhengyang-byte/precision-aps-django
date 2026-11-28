@@ -1,0 +1,74 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="csrf-token" content="{{ csrf_token }}" />
+  <title>精密加工 APS · 甘特排产</title>
+  <link rel="stylesheet" href="{% static 'aps.css' %}" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <h1>精密加工 APS · 甘特排产</h1>
+    <div class="sub"><span id="versionBadge">等待排产</span><span class="dot">·</span><span id="userChip">{{ username }}</span></div>
+  </div>
+  <div class="actions">
+    <select id="strategy">
+      <option value="auto">AI 自动选策略</option>
+      <option value="balanced">均衡</option>
+      <option value="due_date">交期优先</option>
+      <option value="changeover">成组·少换型</option>
+    </select>
+    <button id="btnSolve" class="primary">重新排产</button>
+    <button id="btnSubmit" class="ghost">提交审批</button>
+    <button id="btnPublish" class="ghost">发布到车间</button>
+    <a class="ghost link" href="/dispatch/">派工单</a>
+    <a class="ghost link" href="/admin/">主数据</a>
+  </div>
+</header>
+
+<main>
+  <section class="kpis" id="kpis"></section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>设备甘特图 <span class="hint">拖动工序可改时间/设备，松手即校验：技能·精度·冲突·工艺顺序·换型间隔·冻结</span></h2>
+      <div class="legend">
+        <span><i class="lg urgent"></i>紧急</span><span><i class="lg normal"></i>常规</span>
+        <span><i class="lg low"></i>普通</span><span><i class="lg setup"></i>换型</span>
+        <span><i class="lg frozen"></i>冻结</span>
+      </div>
+    </div>
+    <div class="gantt-wrap"><svg id="gantt" width="1200" height="360"></svg></div>
+    <div class="toast hidden" id="toast"></div>
+  </section>
+
+  <section class="grid">
+    <aside class="card detail" id="detail">
+      <h3>工序详情</h3>
+      <p class="muted">点击甘特图上的工序查看，或拖动调整。</p>
+    </aside>
+    <aside class="card">
+      <h3>AI 策略与风险</h3>
+      <div id="advice" class="ai-box">排产后显示</div>
+    </aside>
+  </section>
+
+  <section class="card">
+    <div class="tabs">
+      <button class="active" data-tab="orders">订单与交付</button>
+      <button data-tab="dispatch">派工与 OEE</button>
+      <button data-tab="capacity">产能负荷</button>
+      <button data-tab="versions">版本与审计</button>
+    </div>
+    <div id="tab-orders" class="tab-body"></div>
+    <div id="tab-dispatch" class="tab-body hidden"></div>
+    <div id="tab-capacity" class="tab-body hidden"></div>
+    <div id="tab-versions" class="tab-body hidden"></div>
+  </section>
+</main>
+<script src="{% static 'gantt.js' %}"></script>
+</body>
+</html>

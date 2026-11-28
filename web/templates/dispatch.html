@@ -1,0 +1,31 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>派工单 · 精密加工 APS</title>
+  <link rel="stylesheet" href="{% static 'aps.css' %}" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><h1>当日派工单</h1><div class="sub">{{ username }} · 按设备排序，标换型/冻结/外协</div></div>
+  <div class="actions"><a class="ghost link" href="/">回到甘特排产</a><a class="ghost link" href="/admin/">主数据</a></div>
+</header>
+<main>
+  <section class="card" id="dispatchBox">加载中…</section>
+</main>
+<script>
+  fetch("/api/dispatch").then(r => r.json()).then(d => {
+    const rows = (d.cards || []).map(c => `<tr><td>${c.machine}</td><td>${c.order}</td><td>${c.op}</td>
+      <td>${c.operator}</td><td>${c.start.slice(11)}–${c.end.slice(11)}</td><td>${c.qty}</td>
+      <td>${c.changeover ? `换型 ${c.setup}′` : "连续"}</td>
+      <td>${c.frozen ? "冻结" : "可调"}</td><td>${c.overdue ? "超时" : c.status}</td></tr>`).join("");
+    document.getElementById("dispatchBox").innerHTML =
+      `<div class="card-head"><h2>${d.date} · ${d.summary.tasks} 道工序</h2>
+       <span class="hint">换型 ${d.summary.changeovers} · 超时 ${d.summary.overdue} · 外协 ${d.summary.outsource}</span></div>
+       <table><thead><tr><th>设备</th><th>订单</th><th>工序</th><th>人员</th><th>时间</th><th>数量</th><th>换型</th><th>冻结</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>`;
+  });
+</script>
+</body>
+</html>
