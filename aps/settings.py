@@ -7,6 +7,10 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# SQLite 首次运行自动建数据目录：空仓库克隆后可直接 migrate，无需手工 mkdir
+_data_parent = Path(os.getenv("DATABASE_PATH", str(BASE_DIR / "data" / "aps.db"))).parent
+_data_parent.mkdir(parents=True, exist_ok=True)
+
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "aps-dev-only-change-me-in-production")
 DEBUG = os.getenv("DJANGO_DEBUG", "1") == "1"
 ALLOWED_HOSTS = [h for h in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost,testserver").split(",") if h]
