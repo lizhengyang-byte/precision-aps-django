@@ -108,6 +108,18 @@ gantt
 
 外加三个 ERP 适配器：**ERPNext、用友、金蝶**，销售订单与生产工单各自归一化 + 幂等 upsert，缺工艺的产品自动建占位并回告。
 
+## roadmap 五项：全部完成（2026-11-28 复核）
+
+| # | roadmap 条目 | 状态 | 对应实现 | 验证用例 |
+|---|---|---|---|---|
+| 1 | 换型时间序列（sequence-dependent setup）与成组技术 | ✅ 完成 | `SetupRule` 矩阵 + 求解后序列修复 + `changeover` 策略 | `test_setup_matrix_loaded_and_fallback`、`test_sequence_setup_respected_after_solve` |
+| 2 | 订单拆批、替代设备/替代工艺与物料齐套 | ✅ 完成 | `split_order`、`Routing.alternatives` 组合展开、缺料推迟首工序 | `test_alternatives_include_multiple_kinds`、`test_material_shortage_delays_release` |
+| 3 | 扫码报工与设备数采（OPC UA / MQTT），OEE 用实际节拍 | ✅ 完成 | `parse_barcode`、MQTT `down/running`、`oee()` 返回 `basis` | `test_scan_assignment_and_order_barcode`、`test_mqtt_down_marks_downtime`、`test_oee_uses_actual_cycle` |
+| 4 | 多车间/外协联合排产与多工厂产能协同 | ✅ 完成 | `Site(is_subcontract, transfer_hours)`、`scope_site`、`GET /api/capacity/site` | `test_outsource_combo_available_and_multi_site_scope`、`SiteCapacityTests` |
+| 5 | 与 ERPNext / 用友 / 金蝶订单与工单接口 | ✅ 完成 | 销售订单 `erp_sync` + 生产工单 `erp_workorders` | `WorkOrderSyncTests`（ERPNext、用友、幂等、占位产品） |
+
+逐条证据、边界与复现命令见 [docs/roadmap-status.md](docs/roadmap-status.md)；全量 `manage.py test tests` 共 33 项通过。
+
 ## 系统架构
 
 ```mermaid
