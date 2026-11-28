@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: aps
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aps_dev_pass}
+      POSTGRES_DB: aps
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aps -d aps"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY 必填}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-127.0.0.1,localhost}
+      DATABASE_URL: postgresql://aps:${POSTGRES_PASSWORD:-aps_dev_pass}@db:5432/aps
+      DEVICE_TOKEN: ${DEVICE_TOKEN:-}
+      FREEZE_HORIZON_MINUTES: ${FREEZE_HORIZON_MINUTES:-120}
+      SOLVE_TIME_LIMIT: ${SOLVE_TIME_LIMIT:-20}
+      TZ: Asia/Shanghai
+    ports: ["8000:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+    restart: unless-stopped
+    volumes: [aps_data:/app/data]
+
+volumes:
+  pgdata:
+  aps_data:
