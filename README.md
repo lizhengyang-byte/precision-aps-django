@@ -18,60 +18,70 @@
 
 ---
 
-## 一张图看懂排产结果
+## 两张图看懂排产结果
 
-下图是 `seed_demo --solve` 的真实排产（版本 #4）：12 张订单全部按期，25 道工序，5 次换型共 530 分钟，瓶颈 CNC-M03 负荷 38%，完工跨度 10.8 有效工时。数据直接取自数据库，不是示意图。
+下面是 `seed_demo --solve` 的真实排产（版本 #4）：12 张订单全部按期，25 道工序，5 次换型共 530 分钟，瓶颈 CNC-M03 负荷 38%，完工跨度 10.8 有效工时。数据取自数据库，按两个班次分开画（11-29 为周日休息）。
+
+**11-28 班次（17:33–19:52）**
 
 ```mermaid
 gantt
-    title 演示排产（版本 #4 · CP-SAT · 12/12 按期）
+    title 11-28 班次（17:33–19:52）
     dateFormat YYYY-MM-DD HH:mm
-    axisFormat %m-%d %H:%M
+    axisFormat %H:%M
     todayMarker off
-
-    section CNC-M03（瓶颈 38%）
-    SO-02 TI 粗铣      :2026-11-28 17:33, 81m
-    SO-10 ALU 精铣     :2026-11-30 10:14, 24m
-    SO-06 ALU 精铣     :2026-11-30 10:38, 34m
-    SO-01 ALU 精铣     :2026-11-30 11:12, 43m
-    SO-07 TI 精铣      :2026-11-30 14:55, 62m
-
+    section CNC-M03
+    SO-02 TI 粗铣 :2026-11-28 17:33, 81m
     section CNC-M01
-    SO-09 CU 粗铣      :2026-11-28 17:33, 31m
-    SO-01 ALU 精铣     :2026-11-28 19:04, 48m
-    SO-11 ALU 精铣     :2026-11-30 08:00, 81m
-
+    SO-09 CU 粗铣 :2026-11-28 17:33, 31m
+    SO-01 ALU 精铣 :2026-11-28 19:04, 48m
     section CNC-M02
-    SO-10 ALU 粗铣     :2026-11-28 17:33, 30m
-    SO-06 ALU 粗铣     :2026-11-28 18:24, 42m
-    SO-05 ALU 精铣     :2026-11-30 08:00, 56m
-
+    SO-10 ALU 粗铣 :2026-11-28 17:33, 30m
+    SO-06 ALU 粗铣 :2026-11-28 18:24, 42m
     section CNC-C01 成都
-    SO-04 CU 粗铣      :2026-11-28 17:33, 50m
-
+    SO-04 CU 粗铣 :2026-11-28 17:33, 50m
     section TURN-T01
-    SO-08 SS 车削      :2026-11-28 17:33, 29m
-    SO-12 SS 车削      :2026-11-28 18:02, 36m
-    SO-03 SS 车削      :2026-11-28 18:38, 54m
-
+    SO-08 SS 车削 :2026-11-28 17:33, 29m
+    SO-12 SS 车削 :2026-11-28 18:02, 36m
+    SO-03 SS 车削 :2026-11-28 18:38, 54m
     section GRD-M01
-    SO-08 SS 磨削      :2026-11-28 18:03, 21m
-    SO-10 ALU 磨削     :2026-11-30 10:38, 13m
-    SO-06 ALU 磨削     :2026-11-30 11:12, 17m
-    SO-01 ALU 磨削     :2026-11-30 11:55, 20m
-
+    SO-08 SS 磨削 :2026-11-28 18:03, 21m
     section GRD-C01 成都
-    SO-09 CU 磨削      :2026-11-28 18:23, 17m
-    SO-04 CU 磨削      :2026-11-28 18:40, 25m
-    SO-12 SS 磨削      :2026-11-30 08:00, 26m
-    SO-03 SS 磨削      :2026-11-30 08:26, 38m
-
+    SO-09 CU 磨削 :2026-11-28 18:23, 17m
+    SO-04 CU 磨削 :2026-11-28 18:40, 25m
     section EDM-E01
-    SO-02 TI 线切割    :2026-11-28 18:54, 26m
-    SO-07 TI 线切割    :2026-11-30 15:57, 22m
+    SO-02 TI 线切割 :2026-11-28 18:54, 26m
 ```
 
-> 换型间隔（如 CNC-M03 的 200 分钟、180 分钟）在求解后按产品族矩阵补入，不计入工序工时，但占用设备日历；11-29 为周日，整体休息。
+**11-30 班次（08:00–16:19）**
+
+```mermaid
+gantt
+    title 11-30 班次（08:00–16:19）
+    dateFormat YYYY-MM-DD HH:mm
+    axisFormat %H:%M
+    todayMarker off
+    section CNC-M03
+    SO-10 ALU 精铣 :2026-11-30 10:14, 24m
+    SO-06 ALU 精铣 :2026-11-30 10:38, 34m
+    SO-01 ALU 精铣 :2026-11-30 11:12, 43m
+    SO-07 TI 精铣 :2026-11-30 14:55, 62m
+    section CNC-M01
+    SO-11 ALU 精铣 :2026-11-30 08:00, 81m
+    section CNC-M02
+    SO-05 ALU 精铣 :2026-11-30 08:00, 56m
+    section GRD-M01
+    SO-10 ALU 磨削 :2026-11-30 10:38, 13m
+    SO-06 ALU 磨削 :2026-11-30 11:12, 17m
+    SO-01 ALU 磨削 :2026-11-30 11:55, 20m
+    section GRD-C01 成都
+    SO-12 SS 磨削 :2026-11-30 08:00, 26m
+    SO-03 SS 磨削 :2026-11-30 08:26, 38m
+    section EDM-E01
+    SO-07 TI 线切割 :2026-11-30 15:57, 22m
+```
+
+> 换型间隔（CNC-M03 的 200 分钟、180 分钟）在求解后按产品族矩阵补入，不计入工序工时，但占用设备日历；横轴为班次内时间。
 
 ## 这个系统解决什么问题
 
@@ -101,52 +111,15 @@ gantt
 
 ```mermaid
 flowchart TB
-    subgraph FIELD["车间现场"]
-        direction LR
-        F1["扫码枪 / 工位机<br/>ASG-ID · ORD-单号-工序"]
-        F2["设备网关<br/>MQTT · OPC UA"]
-        F3["ERP / 财务<br/>ERPNext · 用友 · 金蝶"]
-        F4["浏览器<br/>计划员 · 操作工"]
-    end
-
-    API["接入层 api<br/>扫码 · 遥测 · 角色 viewer&lt;operator&lt;planner&lt;admin"]
-
-    subgraph APP["应用层 · Django 5.2"]
-        direction LR
-        W["web 甘特图<br/>SVG 泳道 · 15 分钟吸附"]
-        P["planning<br/>订单 · 版本 · engine · services"]
-        E["execution<br/>报工 · 遥测 · 停机 · OEE"]
-        I["integration<br/>ERP 适配器 · MQTT · OPC UA"]
-        C["core<br/>主数据 · 换型矩阵 · 审计"]
-    end
-
-    subgraph RULE["领域规则"]
-        direction LR
-        R1["build_problem → CP-SAT → 换型序列修复<br/>替代设备/工艺 · 技能 · 厂区/外协 · 齐套 · 冻结"]
-        R2["版本状态机 / 差异 / 回滚 / 审计<br/>draft → ok → approved → published"]
-        R3["拖动校验<br/>精度 · 技能 · 人机重叠 · 先后 · 换型间隔"]
-    end
-
-    subgraph DATA["数据与外部系统"]
-        direction LR
-        D1["SQLite / PostgreSQL"]
-        D2["MQTT Broker"]
-        D3["OPC UA Server"]
-        D4["ERP 接口"]
-    end
-
-    subgraph OUT["车间可用输出"]
-        direction LR
-        O1["可拖动甘特图"]
-        O2["派工单"]
-        O3["OEE 与 7 天产能"]
-        O4["审计流水"]
-    end
-
-    FIELD --> API --> APP
-    APP --> RULE
-    APP -.->|读写 / 订阅 / 轮询| DATA
-    APP --> OUT
+    L1["① 车间现场<br/>扫码枪 / 工位机 · 设备网关 · ERP/财务 · 浏览器"]
+    L2["② 接入层 api<br/>扫码 · 遥测（X-Device-Token）· 角色 viewer&lt;operator&lt;planner&lt;admin"]
+    L3["③ 应用层 · Django 5.2<br/>web 甘特图 · planning · execution · integration · core"]
+    L4["④ 领域规则<br/>build_problem → CP-SAT → 换型序列修复 · 版本状态机 · 拖动校验"]
+    L5["⑤ 数据与外部系统<br/>SQLite/PostgreSQL · MQTT Broker · OPC UA · ERP 接口"]
+    L6["⑥ 车间可用输出<br/>可拖动甘特图 · 派工单 · OEE 与 7 天产能 · 审计流水"]
+    L1 --> L2 --> L3 --> L4
+    L3 -.->|读写 / 订阅 / 轮询| L5
+    L3 --> L6
 ```
 
 Django 单体应用，按领域拆 app；没有前端构建链，模板 + 原生 JS 即可部署到车间内网。
