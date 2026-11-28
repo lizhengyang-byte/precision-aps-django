@@ -107,6 +107,9 @@ class SiteCapacityTests(BaseSeed):
         outsourced = [s for s in body["sites"] if s["subcontract"]]
         self.assertTrue(all(s["utilization"] is None for s in outsourced))
         self.assertIn("basis", body)
+        for site in body["sites"]:
+            if not site["subcontract"]:
+                self.assertGreater(site["capacity_hours"], 0, f"{site['code']} 产能为 0")
 
     def test_site_capacity_requires_login(self):
         client = self.login("viewer")

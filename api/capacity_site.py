@@ -18,6 +18,9 @@ class SiteCapacityView(ApiView):
 
         calendar_hours = float(version.metrics.get("kpis", {}).get("makespan_calendar_hours") or 0)
         rows = list(version.assignments.select_related("workcenter__site", "order"))
+        if rows and not calendar_hours:
+            # 手工调整生成的版本可能没有 KPI，退回用实际占用跨度估算日历窗口
+            calendar_hours = max((max(a.end for a in rows) - min(a.start for a in rows)).total_seconds() / 3600, 0)
         by_site: dict[str, dict] = {}
         for a in rows:
             site = a.workcenter.site
@@ -40,7 +43,7 @@ class SiteCapacityView(ApiView):
                 "transfer_hours": site.transfer_hours, "workcenters": set(),
                 "planned_minutes": 0.0, "outsource_minutes": 0.0, "orders": set(),
             })
-            wc_count = max(len(item["workcenters"]), 1 if not site.is_subcontract else 0)
+            wc_count = 0 if site.is_subcontract else site.workcenters.filter(active=True, is_outsource=False).count()
             capacity_minutes = calendar_hours * 60 * wc_count if not site.is_subcontract else 0
             utilization = round(min(item["planned_minutes"] / capacity_minutes, 1.0), 3) if capacity_minutes else None
             out.append({
