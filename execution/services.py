@@ -100,10 +100,22 @@ def dispatch(day: str | None = None, version: ScheduleVersion | None = None) -> 
     version = version or ScheduleVersion.objects.order_by("-id").first()
     if not version:
         return {"date": day, "cards": [], "summary": {"tasks": 0, "overdue": 0, "changeovers": 0}}
-    target = datetime.fromisoformat(day).date() if day else datetime.now().date()
     now = datetime.now()
-    rows = [a for a in version.assignments.select_related("order", "order__product", "workcenter", "worker")
-            if a.start.date() <= target <= a.end.date()]
+    rows_all = list(version.assignments.select_related("order", "order__product", "workcenter", "worker"))
+    if day:
+        target = datetime.fromisoformat(day).date()
+    else:
+        # 计划可能从下个班次/下个工作日才开始（例如 19:40 后剩余班次不够一道工序），
+        # 派工单默认应落到“计划里最近的可执行日”，而不是死取自然日导致空单。
+        target = now.date()
+        if not any(a.start.date() <= target <= a.end.date() for a in rows_all):
+            planned = sorted({a.start.date() for a in rows_all})
+            future = [d for d in planned if d >= target]
+            if future:
+                target = future[0]
+            elif planned:
+                target = planned[-1]
+    rows = [a for a in rows_all if a.start.date() <= target <= a.end.date()]
     rows.sort(key=lambda a: (a.workcenter.code, a.start))
     cards = []
     for a in rows:
